@@ -1,0 +1,137 @@
+import type { Metadata } from "next";
+import { EventTimeline } from "@/components/event-timeline";
+import { ShipmentProgress } from "@/components/shipment-progress";
+import { Container, SectionHeading, StatusBadge, buttonAccent, inputClass } from "@/components/ui";
+import { company, telLink } from "@/lib/config/company";
+import { getDb } from "@/lib/db";
+import { modeLabel, statusMeta } from "@/lib/domain/status";
+import { toPublicShipment } from "@/lib/domain/public-view";
+import { normalizeTrackingNumber } from "@/lib/domain/tracking-number";
+import { rateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/request";
+
+export const metadata: Metadata = {
+  title: "Track your shipment",
+  description: "Enter your CFC Logistics tracking number to see where your cargo is.",
+  robots: { index: false }, // result pages carry personal-ish data; keep them out of Google
+};
+
+export default async function TrackPage({ searchParams }: PageProps<"/track">) {
+  const raw = (await searchParams).id;
+  const input = (Array.isArray(raw) ? raw[0] : raw)?.slice(0, 40) ?? "";
+
+  let result: ReturnType<typeof toPublicShipment> | null = null;
+  let notFound = false;
+  let limited = false;
+
+  if (input.trim()) {
+    // Stops scripts from sweeping tracking numbers.
+    const rl = rateLimit(`track:${await getClientIp()}`, 30, 60_000);
+    if (!rl.ok) {
+      limited = true;
+    } else {
+      const db = getDb();
+      const shipment = await db.getShipmentByTrackingNumber(normalizeTrackingNumber(input));
+      if (shipment) {
+        result = toPublicShipment(shipment, await db.listEvents(shipment.id));
+      } else {
+        notFound = true;
+      }
+    }
+  }
+
+  return (
+    <Container className="max-w-3xl py-14">
+      <SectionHeading eyebrow="Tracking" title="Where is my cargo?" />
+      <form action="/track" method="get" className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <label htmlFor="id" className="sr-only">
+          Tracking number
+        </label>
+        <input
+          id="id"
+          name="id"
+          defaultValue={input}
+          required
+          placeholder="CFC-XXXXXXXX"
+          autoComplete="off"
+          className={`${inputClass} uppercase`}
+        />
+        <button type="submit" className={`${buttonAccent} sm:w-40`}>
+          Track
+        </button>
+      </form>
+
+      {limited && (
+        <p className="mt-8 rounded-lg bg-amber-50 p-4 text-amber-900 ring-1 ring-inset ring-amber-200" role="alert">
+          Too many lookups. Please wait a minute and try again.
+        </p>
+      )}
+
+      {notFound && (
+        <div className="mt-8 rounded-lg bg-red-50 p-4 text-red-800 ring-1 ring-inset ring-red-200" role="alert">
+          <p className="font-semibold">We couldn&apos;t find &ldquo;{input}&rdquo;.</p>
+          <p className="mt-1 text-sm">
+            Check the number and try again. Still stuck? Call{" "}
+            <a className="underline" href={telLink(company.phones[0])}>
+              {company.phones[0]}
+            </a>
+            .
+          </p>
+        </div>
+      )}
+
+      {result && (
+        <article className="mt-10 space-y-8">
+          <div className="rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-sm text-slate-500">Tracking number</p>
+                <p className="font-mono text-2xl font-bold text-brand-900">{result.trackingNumber}</p>
+              </div>
+              <StatusBadge status={result.status} />
+            </div>
+            <p className="mt-3 text-slate-700">{statusMeta[result.status].description}</p>
+
+            <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
+              <Info label="Service" value={modeLabel[result.mode]} />
+              <Info label="Destination" value={result.destination} />
+              <Info label="Receiver" value={result.receiverName} />
+              <Info label="Packages" value={String(result.packages)} />
+              <Info label="Contents" value={result.description} />
+              {result.vesselOrFlight && <Info label="Vessel / flight" value={result.vesselOrFlight} />}
+              {result.estimatedDelivery && (
+                <Info
+                  label="Estimated delivery"
+                  value={new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(
+                    new Date(result.estimatedDelivery),
+                  )}
+                />
+              )}
+              {result.carrier !== "cfc" && result.carrierTrackingNumber && (
+                <Info label={`${result.carrier.toUpperCase()} waybill`} value={result.carrierTrackingNumber} />
+              )}
+            </dl>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <ShipmentProgress mode={result.mode} status={result.status} />
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h2 className="mb-5 text-lg font-semibold text-brand-900">Shipment history</h2>
+            <EventTimeline events={result.events} />
+          </div>
+        </article>
+      )}
+    </Container>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-slate-500">{label}</dt>
+      <dd className="font-medium text-slate-900">{value}</dd>
+    </div>
+  );
+}
