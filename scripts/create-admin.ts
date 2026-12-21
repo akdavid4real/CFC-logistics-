@@ -5,7 +5,7 @@
  * Works against the local file DB today. When Supabase is added, getDb() points
  * at it automatically, so this same script seeds the real database.
  */
-import { FileRepository } from "../src/lib/db/file-repository";
+import { getDb } from "../src/lib/db";
 import bcrypt from "bcryptjs";
 
 async function main() {
@@ -20,7 +20,7 @@ async function main() {
     console.error("Use a password of at least 10 characters.");
     process.exit(1);
   }
-  const db = new FileRepository();
+  const db = getDb();
   const user = await db.createStaff({
     email,
     name,

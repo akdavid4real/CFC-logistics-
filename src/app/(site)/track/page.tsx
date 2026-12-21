@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { EventTimeline } from "@/components/event-timeline";
+import { LiveCarrierCard } from "@/components/live-carrier-card";
 import { ShipmentProgress } from "@/components/shipment-progress";
 import { Container, SectionHeading, StatusBadge, buttonAccent, inputClass } from "@/components/ui";
+import { getLiveTrackingForShipment, type LiveTrackingBundle } from "@/lib/carriers";
 import { company, telLink } from "@/lib/config/company";
 import { getDb } from "@/lib/db";
 import { modeLabel, statusMeta } from "@/lib/domain/status";
@@ -21,6 +23,7 @@ export default async function TrackPage({ searchParams }: PageProps<"/track">) {
   const input = (Array.isArray(raw) ? raw[0] : raw)?.slice(0, 40) ?? "";
 
   let result: ReturnType<typeof toPublicShipment> | null = null;
+  let live: LiveTrackingBundle | null = null;
   let notFound = false;
   let limited = false;
 
@@ -33,7 +36,12 @@ export default async function TrackPage({ searchParams }: PageProps<"/track">) {
       const db = getDb();
       const shipment = await db.getShipmentByTrackingNumber(normalizeTrackingNumber(input));
       if (shipment) {
-        result = toPublicShipment(shipment, await db.listEvents(shipment.id));
+        const [events, liveBundle] = await Promise.all([
+          db.listEvents(shipment.id),
+          getLiveTrackingForShipment(shipment),
+        ]);
+        result = toPublicShipment(shipment, events);
+        live = liveBundle;
       } else {
         notFound = true;
       }
@@ -116,6 +124,8 @@ export default async function TrackPage({ searchParams }: PageProps<"/track">) {
           <div className="rounded-2xl border border-slate-200 p-6 shadow-sm">
             <ShipmentProgress mode={result.mode} status={result.status} />
           </div>
+
+          {live && <LiveCarrierCard live={live} />}
 
           <div className="rounded-2xl border border-slate-200 p-6 shadow-sm">
             <h2 className="mb-5 text-lg font-semibold text-brand-900">Shipment history</h2>

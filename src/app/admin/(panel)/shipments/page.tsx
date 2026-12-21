@@ -17,7 +17,7 @@ export default async function ShipmentsPage({ searchParams }: PageProps<"/admin/
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-brand-900">Shipments</h1>
+        <h1 className="text-2xl font-bold text-brand-900 dark:text-white">Shipments</h1>
         <Link href="/admin/shipments/new" className="rounded-lg bg-accent-600 px-4 py-2 font-semibold text-white hover:bg-accent-700">
           + New shipment
         </Link>
@@ -36,9 +36,9 @@ export default async function ShipmentsPage({ searchParams }: PageProps<"/admin/
         <button className={buttonPrimary}>Filter</button>
       </form>
 
-      <div className="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900/90">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-slate-600">
+          <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800/70 dark:text-slate-300">
             <tr>
               <th className="px-4 py-3 font-semibold">Tracking no.</th>
               <th className="px-4 py-3 font-semibold">Receiver</th>
@@ -47,11 +47,11 @@ export default async function ShipmentsPage({ searchParams }: PageProps<"/admin/
               <th className="px-4 py-3 font-semibold">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {shipments.map((s) => (
-              <tr key={s.id} className="hover:bg-slate-50">
+              <tr key={s.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                 <td className="px-4 py-3">
-                  <Link href={`/admin/shipments/${s.id}`} className="font-mono font-semibold text-brand-600 hover:underline">
+                  <Link href={`/admin/shipments/${s.id}`} className="font-mono font-semibold text-brand-600 hover:underline dark:text-brand-300">
                     {s.trackingNumber}
                   </Link>
                 </td>
@@ -65,7 +65,7 @@ export default async function ShipmentsPage({ searchParams }: PageProps<"/admin/
             ))}
             {shipments.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={5} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
                   No shipments match.
                 </td>
               </tr>

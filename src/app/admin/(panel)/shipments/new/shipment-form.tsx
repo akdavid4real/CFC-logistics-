@@ -17,7 +17,7 @@ export function ShipmentForm() {
 
   return (
     <form action={action} className="space-y-8">
-      <fieldset className="grid gap-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:grid-cols-3">
+      <fieldset className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/90 sm:grid-cols-3">
         <legend className="sr-only">Service</legend>
         <Field label="Service" name="mode" error={e.mode}>
           <select id="mode" name="mode" defaultValue={v.mode ?? "sea"} className={inputClass}>
@@ -36,14 +36,14 @@ export function ShipmentForm() {
         {text("carrierTrackingNumber", "DHL / FedEx waybill", { hint: "Only if carrier is DHL or FedEx" })}
       </fieldset>
 
-      <fieldset className="grid gap-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2">
-        <legend className="mb-2 font-semibold text-brand-900">Sender (Nigeria)</legend>
+      <fieldset className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/90 sm:grid-cols-2">
+        <legend className="mb-2 font-semibold text-brand-900 dark:text-white">Sender (Nigeria)</legend>
         {text("senderName", "Name")}
         {text("senderPhone", "Phone", { type: "tel" })}
       </fieldset>
 
-      <fieldset className="grid gap-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2">
-        <legend className="mb-2 font-semibold text-brand-900">Receiver (destination)</legend>
+      <fieldset className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/90 sm:grid-cols-2">
+        <legend className="mb-2 font-semibold text-brand-900 dark:text-white">Receiver (destination)</legend>
         {text("receiverName", "Name")}
         {text("receiverPhone", "Phone", { type: "tel" })}
         <div className="sm:col-span-2">{text("receiverAddress", "Full delivery address", { hint: "Private. Never shown on the public tracking page." })}</div>
@@ -58,8 +58,8 @@ export function ShipmentForm() {
         {text("destinationCity", "City")}
       </fieldset>
 
-      <fieldset className="grid gap-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:grid-cols-2">
-        <legend className="mb-2 font-semibold text-brand-900">Cargo</legend>
+      <fieldset className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/90 sm:grid-cols-2">
+        <legend className="mb-2 font-semibold text-brand-900 dark:text-white">Cargo</legend>
         <div className="sm:col-span-2">{text("description", "Contents")}</div>
         <Field label="Number of packages" name="packages" error={e.packages}>
           <input id="packages" name="packages" type="number" min={1} defaultValue={v.packages ?? "1"} className={inputClass} />
