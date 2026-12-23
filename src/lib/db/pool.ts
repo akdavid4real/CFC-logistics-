@@ -12,14 +12,13 @@ export interface QueryResult<T> {
   rowCount: number;
 }
 
-export interface NeonHttpClient {
-  query<T = Record<string, unknown>>(text: string, params?: unknown[]): Promise<QueryResult<T>>;
-  release(): void;
-}
-
+/**
+ * Each query is its own HTTP request, so BEGIN/COMMIT cannot span two calls.
+ * Writes that must succeed or fail together belong in ONE statement (see the
+ * `with ... insert ... update` queries in neon-repository.ts).
+ */
 export interface NeonHttpPool {
   query<T = Record<string, unknown>>(text: string, params?: unknown[]): Promise<QueryResult<T>>;
-  connect(): Promise<NeonHttpClient>;
 }
 
 const g = globalThis as unknown as { __neonHttpPool?: NeonHttpPool };
@@ -36,21 +35,11 @@ export function getPool(): NeonHttpPool {
       text: string,
       params?: unknown[],
     ): Promise<QueryResult<T>> => {
-      const normalized = text.trim().toLowerCase();
-      if (normalized === "begin" || normalized === "commit" || normalized === "rollback") {
-        return { rows: [], rowCount: 0 };
-      }
       const rows = (await sql.query(text, params ?? [])) as T[];
       return { rows, rowCount: rows.length };
     };
 
-    g.__neonHttpPool = {
-      query: runQuery,
-      connect: async () => ({
-        query: runQuery,
-        release: () => {},
-      }),
-    };
+    g.__neonHttpPool = { query: runQuery };
   }
   return g.__neonHttpPool;
 }

@@ -53,20 +53,46 @@ export interface ShipmentFormState {
   values?: Record<string, string>;
 }
 
+function formValues(formData: FormData) {
+  return Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string>;
+}
+
+function parseShipment(formData: FormData) {
+  const values = formValues(formData);
+  const parsed = shipmentSchema.safeParse(values);
+  if (parsed.success) return { data: parsed.data };
+
+  const errors: Record<string, string> = {};
+  for (const i of parsed.error.issues) errors[String(i.path[0])] ??= i.message;
+  return { errors, values };
+}
+
 export async function createShipment(_p: ShipmentFormState, formData: FormData): Promise<ShipmentFormState> {
   const staff = await requireStaff(); // server actions are public endpoints: always re-check
-  const values = Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string>;
+  const { data, errors, values } = parseShipment(formData);
+  if (!data) return { errors, values };
 
-  const parsed = shipmentSchema.safeParse(values);
-  if (!parsed.success) {
-    const errors: Record<string, string> = {};
-    for (const i of parsed.error.issues) errors[String(i.path[0])] ??= i.message;
-    return { errors, values };
-  }
-
-  const shipment = await getDb().createShipment(parsed.data, staff.email);
+  const shipment = await getDb().createShipment(data, staff.email);
   revalidatePath("/admin/shipments");
   redirect(`/admin/shipments/${shipment.id}`);
+}
+
+export async function updateShipment(
+  shipmentId: string,
+  _p: ShipmentFormState,
+  formData: FormData,
+): Promise<ShipmentFormState> {
+  await requireStaff();
+  const { data, errors, values } = parseShipment(formData);
+  if (!data) return { errors, values };
+
+  const id = z.string().uuid().safeParse(shipmentId);
+  const saved = id.success ? await getDb().updateShipment(id.data, data) : null;
+  if (!saved) return { errors: { form: "This shipment no longer exists." }, values: formValues(formData) };
+
+  revalidatePath("/admin/shipments");
+  revalidatePath(`/admin/shipments/${saved.id}`);
+  redirect(`/admin/shipments/${saved.id}`);
 }
 
 const eventSchema = z.object({

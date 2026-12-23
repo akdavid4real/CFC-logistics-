@@ -82,7 +82,10 @@ function toIso(val: Date | string): string {
 function toIsoDate(val: Date | string | null): string | null {
   if (!val) return null;
   if (typeof val === "string") return val.slice(0, 10);
-  return val.toISOString().slice(0, 10);
+  // The driver parses a DATE as local midnight. toISOString() would shift it to the
+  // previous day anywhere east of UTC (Lagos included), so read the local parts back.
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${val.getFullYear()}-${pad(val.getMonth() + 1)}-${pad(val.getDate())}`;
 }
 
 function mapShipment(r: ShipmentRow): Shipment {
@@ -197,34 +200,31 @@ export class NeonRepository implements Repository {
   }
 
   async createShipment(input: NewShipment, createdBy: string): Promise<Shipment> {
-    const pool = getPool();
-    const client = await pool.connect();
-    try {
-      await client.query("begin");
-      let trackingNumber = generateTrackingNumber();
-      for (let i = 0; i < 5; i++) {
-        const exists = await client.query(
-          `select 1 from shipments where tracking_number = $1`,
-          [trackingNumber],
-        );
-        if (exists.rowCount === 0) break;
-        trackingNumber = generateTrackingNumber();
-      }
-
-      const { rows } = await client.query<ShipmentRow>(
-        `insert into shipments (
-          tracking_number, mode, carrier, carrier_tracking_number, status,
-          sender_name, sender_phone, receiver_name, receiver_phone, receiver_address,
-          destination_country, destination_city, description, packages,
-          weight_kg, volume_cbm, vessel_or_flight, estimated_delivery
-        ) values (
-          $1, $2, $3, $4, 'received',
-          $5, $6, $7, $8, $9,
-          $10, $11, $12, $13,
-          $14, $15, $16, $17
-        ) returning *`,
+    // Shipment + first event in one statement: both are saved or neither is.
+    // A taken tracking number inserts nothing, so we just try another.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { rows } = await getPool().query<ShipmentRow>(
+        `with s as (
+           insert into shipments (
+             tracking_number, mode, carrier, carrier_tracking_number, status,
+             sender_name, sender_phone, receiver_name, receiver_phone, receiver_address,
+             destination_country, destination_city, description, packages,
+             weight_kg, volume_cbm, vessel_or_flight, estimated_delivery
+           ) values (
+             $1, $2, $3, $4, 'received',
+             $5, $6, $7, $8, $9,
+             $10, $11, $12, $13,
+             $14, $15, $16, $17
+           )
+           on conflict (tracking_number) do nothing
+           returning *
+         ), e as (
+           insert into tracking_events (shipment_id, status, location, note, created_by)
+           select s.id, 'received'::shipment_status, $18::text, $19::text, $20::text from s
+         )
+         select * from s`,
         [
-          trackingNumber,
+          generateTrackingNumber(),
           input.mode,
           input.carrier,
           input.carrierTrackingNumber,
@@ -241,29 +241,14 @@ export class NeonRepository implements Repository {
           input.volumeCbm,
           input.vesselOrFlight,
           input.estimatedDelivery,
-        ],
-      );
-      const shipment = mapShipment(rows[0]);
-
-      await client.query(
-        `insert into tracking_events (shipment_id, status, location, note, created_by)
-         values ($1, 'received', $2, $3, $4)`,
-        [
-          shipment.id,
           "CFC Warehouse, Oshodi, Lagos",
           "Shipment registered and received at our warehouse.",
           createdBy,
         ],
       );
-
-      await client.query("commit");
-      return shipment;
-    } catch (err) {
-      await client.query("rollback");
-      throw err;
-    } finally {
-      client.release();
+      if (rows[0]) return mapShipment(rows[0]);
     }
+    throw new Error("Could not generate a unique tracking number");
   }
 
   async updateShipment(id: string, patch: Partial<NewShipment>): Promise<Shipment | null> {
@@ -318,27 +303,29 @@ export class NeonRepository implements Repository {
   }
 
   async addEvent(input: NewEvent): Promise<TrackingEvent> {
-    const pool = getPool();
-    const client = await pool.connect();
-    try {
-      await client.query("begin");
-      const { rows } = await client.query<EventRow>(
-        `insert into tracking_events (shipment_id, status, location, note, created_by)
-         values ($1, $2, $3, $4, $5) returning *`,
-        [input.shipmentId, input.status, input.location, input.note, input.createdBy],
-      );
-      await client.query(
-        `update shipments set status = $1, updated_at = now() where id = $2`,
-        [input.status, input.shipmentId],
-      );
-      await client.query("commit");
-      return mapEvent(rows[0]);
-    } catch (err) {
-      await client.query("rollback");
-      throw err;
-    } finally {
-      client.release();
-    }
+    const event = await this.moveShipment(input, null);
+    if (!event) throw new Error("Shipment not found");
+    return event;
+  }
+
+  addEventIfStatus(input: NewEvent, expected: ShipmentStatus): Promise<TrackingEvent | null> {
+    return this.moveShipment(input, expected);
+  }
+
+  /** Status change + history entry in one statement, so they can never disagree. */
+  private async moveShipment(input: NewEvent, expected: ShipmentStatus | null): Promise<TrackingEvent | null> {
+    const { rows } = await getPool().query<EventRow>(
+      `with s as (
+         update shipments set status = $2::shipment_status, updated_at = now()
+         where id = $1::uuid and ($6::shipment_status is null or status = $6::shipment_status)
+         returning id
+       )
+       insert into tracking_events (shipment_id, status, location, note, created_by)
+       select s.id, $2::shipment_status, $3::text, $4::text, $5::text from s
+       returning *`,
+      [input.shipmentId, input.status, input.location, input.note, input.createdBy, expected],
+    );
+    return rows[0] ? mapEvent(rows[0]) : null;
   }
 
   async createQuote(input: NewQuote): Promise<QuoteRequest> {

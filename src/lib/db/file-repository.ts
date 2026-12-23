@@ -7,6 +7,7 @@ import type {
   QuoteRequest,
   QuoteStatus,
   Shipment,
+  ShipmentStatus,
   StaffUser,
   TrackingEvent,
 } from "@/lib/domain/types";
@@ -140,10 +141,20 @@ export class FileRepository implements Repository {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  addEvent(input: NewEvent) {
+  async addEvent(input: NewEvent) {
+    const event = await this.moveShipment(input, null);
+    if (!event) throw new Error("Shipment not found");
+    return event;
+  }
+
+  addEventIfStatus(input: NewEvent, expected: ShipmentStatus) {
+    return this.moveShipment(input, expected);
+  }
+
+  private moveShipment(input: NewEvent, expected: ShipmentStatus | null) {
     return this.mutate((data) => {
       const shipment = data.shipments.find((s) => s.id === input.shipmentId);
-      if (!shipment) throw new Error("Shipment not found");
+      if (!shipment || (expected && shipment.status !== expected)) return null;
       const now = new Date().toISOString();
       const event: TrackingEvent = { ...input, id: randomUUID(), createdAt: now };
       data.events.push(event);

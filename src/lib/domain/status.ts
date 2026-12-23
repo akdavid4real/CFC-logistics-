@@ -88,10 +88,20 @@ export const modeLabel: Record<ShipmentMode, string> = {
 
 export const allStatuses = Object.keys(statusMeta) as ShipmentStatus[];
 
+/**
+ * Step number of a status on this mode's route, or -1 for hold / exception.
+ * A status the route skips (e.g. "in transit" for air) counts as the last step before it.
+ */
+export function flowPosition(mode: ShipmentMode, status: ShipmentStatus): number {
+  const rank = progressFlow.sea.indexOf(status);
+  if (rank === -1) return -1;
+  return progressFlow[mode].findLastIndex((s) => progressFlow.sea.indexOf(s) <= rank);
+}
+
 /** 0-100 position of a status on the mode's happy path. Side states return null. */
 export function progressPercent(mode: ShipmentMode, status: ShipmentStatus): number | null {
   const flow = progressFlow[mode];
-  const i = flow.indexOf(status);
+  const i = flowPosition(mode, status);
   if (i === -1) return null;
   return Math.round((i / (flow.length - 1)) * 100);
 }

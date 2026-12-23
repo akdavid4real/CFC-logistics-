@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
+import { getStaff } from "@/lib/auth/dal";
 import { getPool } from "@/lib/db/pool";
 import { sealShipmentEventsQuery } from "@/lib/realtime/neon-realtime";
 import { deleteObject, getObjectText, uploadObject } from "@/lib/storage/neon-storage";
 
+/** Staff only: it reveals shipment counts and writes to storage on every call. */
 export async function GET() {
+  const staff = await getStaff();
+  if (!staff) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+
   const results: Record<string, unknown> = {};
 
   // 1. Postgres check

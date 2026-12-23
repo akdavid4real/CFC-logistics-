@@ -5,8 +5,16 @@ import { Field, buttonAccent, inputClass } from "@/components/ui";
 import { destinations } from "@/lib/config/company";
 import { createShipment, type ShipmentFormState } from "../actions";
 
-export function ShipmentForm() {
-  const [state, action, pending] = useActionState<ShipmentFormState, FormData>(createShipment, {});
+export function ShipmentForm({
+  save = createShipment,
+  initial,
+  submitLabel = "Create shipment",
+}: {
+  save?: (state: ShipmentFormState, formData: FormData) => Promise<ShipmentFormState>;
+  initial?: Record<string, string>;
+  submitLabel?: string;
+}) {
+  const [state, action, pending] = useActionState<ShipmentFormState, FormData>(save, { values: initial });
   const e = state.errors ?? {};
   const v = state.values ?? {};
   const text = (name: string, label: string, opts: { type?: string; hint?: string } = {}) => (
@@ -20,14 +28,15 @@ export function ShipmentForm() {
       <fieldset className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/90 sm:grid-cols-3">
         <legend className="sr-only">Service</legend>
         <Field label="Service" name="mode" error={e.mode}>
-          <select id="mode" name="mode" defaultValue={v.mode ?? "sea"} className={inputClass}>
+          {/* React resets the form after an action but ignores a new defaultValue on <select>; the key applies it. */}
+          <select key={v.mode} id="mode" name="mode" defaultValue={v.mode ?? "sea"} className={inputClass}>
             <option value="sea">Sea freight</option>
             <option value="air">Air freight</option>
             <option value="express">Express</option>
           </select>
         </Field>
         <Field label="Carrier" name="carrier" error={e.carrier} hint="CFC = we update status ourselves">
-          <select id="carrier" name="carrier" defaultValue={v.carrier ?? "cfc"} className={inputClass}>
+          <select key={v.carrier} id="carrier" name="carrier" defaultValue={v.carrier ?? "cfc"} className={inputClass}>
             <option value="cfc">CFC (internal)</option>
             <option value="dhl">DHL</option>
             <option value="fedex">FedEx</option>
@@ -70,8 +79,14 @@ export function ShipmentForm() {
         {text("estimatedDelivery", "Estimated delivery", { type: "date" })}
       </fieldset>
 
+      {e.form && (
+        <p className="text-sm text-red-600" role="alert">
+          {e.form}
+        </p>
+      )}
+
       <button type="submit" disabled={pending} className={buttonAccent}>
-        {pending ? "Creating…" : "Create shipment"}
+        {pending ? "Saving…" : submitLabel}
       </button>
     </form>
   );

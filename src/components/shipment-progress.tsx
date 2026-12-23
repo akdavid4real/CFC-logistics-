@@ -1,10 +1,10 @@
-import { progressFlow, statusMeta } from "@/lib/domain/status";
+import { flowPosition, progressFlow, statusMeta } from "@/lib/domain/status";
 import type { ShipmentMode, ShipmentStatus } from "@/lib/domain/types";
 
 /** Horizontal (wraps on mobile) stepper along the happy path for this shipping mode. */
 export function ShipmentProgress({ mode, status }: { mode: ShipmentMode; status: ShipmentStatus }) {
   const flow = progressFlow[mode];
-  const current = flow.indexOf(status);
+  const current = flowPosition(mode, status);
 
   if (current === -1) {
     return (

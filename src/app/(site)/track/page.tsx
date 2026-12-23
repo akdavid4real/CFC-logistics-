@@ -5,7 +5,8 @@ import { LiveCarrierCard } from "@/components/live-carrier-card";
 import { ShipmentProgress } from "@/components/shipment-progress";
 import { TrackForm } from "@/components/track-form";
 import { Container, StatusBadge } from "@/components/ui";
-import { getLiveTrackingForShipment, type LiveTrackingBundle } from "@/lib/carriers";
+import type { LiveTrackingBundle } from "@/lib/carriers";
+import { loadTracking } from "@/lib/carriers/load-tracking";
 import { company, telLink } from "@/lib/config/company";
 import { getDb } from "@/lib/db";
 import { modeLabel, statusMeta } from "@/lib/domain/status";
@@ -40,12 +41,9 @@ export default async function TrackPage({ searchParams }: PageProps<"/track">) {
       const db = getDb();
       const shipment = await db.getShipmentByTrackingNumber(normalizeTrackingNumber(input));
       if (shipment) {
-        const [events, liveBundle] = await Promise.all([
-          db.listEvents(shipment.id),
-          getLiveTrackingForShipment(shipment),
-        ]);
-        result = toPublicShipment(shipment, events);
-        live = liveBundle;
+        const tracking = await loadTracking(shipment);
+        result = toPublicShipment(tracking.shipment, tracking.events);
+        live = tracking.live;
       } else {
         notFound = true;
       }

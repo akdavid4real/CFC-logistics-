@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { EventTimeline } from "@/components/event-timeline";
 import { LiveCarrierCard } from "@/components/live-carrier-card";
 import { ShipmentProgress } from "@/components/shipment-progress";
-import { StatusBadge } from "@/components/ui";
+import { StatusBadge, buttonPrimary } from "@/components/ui";
 import { requireStaff } from "@/lib/auth/dal";
-import { getLiveTrackingForShipment } from "@/lib/carriers";
+import { loadTracking } from "@/lib/carriers/load-tracking";
 import { getDb } from "@/lib/db";
 import { modeLabel } from "@/lib/domain/status";
 import { EventForm } from "./event-form";
@@ -13,13 +13,9 @@ import { EventForm } from "./event-form";
 export default async function ShipmentDetailPage({ params }: PageProps<"/admin/shipments/[id]">) {
   await requireStaff();
   const { id } = await params;
-  const db = getDb();
-  const shipment = await db.getShipment(id);
-  if (!shipment) notFound();
-  const [events, live] = await Promise.all([
-    db.listEvents(id),
-    getLiveTrackingForShipment(shipment),
-  ]);
+  const found = await getDb().getShipment(id);
+  if (!found) notFound();
+  const { shipment, events, live } = await loadTracking(found);
 
   const rows: [string, string][] = [
     ["Service", modeLabel[shipment.mode]],
@@ -45,7 +41,12 @@ export default async function ShipmentDetailPage({ params }: PageProps<"/admin/s
             Customer link: <span className="font-mono">/track?id={shipment.trackingNumber}</span>
           </p>
         </div>
-        <StatusBadge status={shipment.status} />
+        <div className="flex items-center gap-3">
+          <StatusBadge status={shipment.status} />
+          <Link href={`/admin/shipments/${shipment.id}/edit`} className={buttonPrimary}>
+            Edit details
+          </Link>
+        </div>
       </div>
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/90">

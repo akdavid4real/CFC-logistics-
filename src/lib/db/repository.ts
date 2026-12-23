@@ -37,6 +37,8 @@ export interface Repository {
   // tracking events (adding one also moves the shipment to that status)
   listEvents(shipmentId: string): Promise<TrackingEvent[]>;
   addEvent(input: NewEvent): Promise<TrackingEvent>;
+  /** Same, but only if the shipment is still at `expected`; otherwise saves nothing and returns null. */
+  addEventIfStatus(input: NewEvent, expected: ShipmentStatus): Promise<TrackingEvent | null>;
 
   // quotes
   createQuote(input: NewQuote): Promise<QuoteRequest>;

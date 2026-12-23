@@ -11,7 +11,7 @@ export function LiveCarrierCard({ live }: { live: LiveTrackingBundle }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-brand-700 dark:text-brand-300">
               <Plane className="h-4 w-4" />
-              <h3 className="text-sm font-semibold">Live Air Flight Tracking</h3>
+              <h3 className="text-sm font-semibold">{live.flight.status ? "Live flight tracking" : "Flight"}</h3>
             </div>
             <a
               href={live.flight.trackerUrl}
@@ -19,7 +19,7 @@ export function LiveCarrierCard({ live }: { live: LiveTrackingBundle }) {
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline dark:text-brand-300"
             >
-              <span>Live radar</span>
+              <span>View on FlightAware</span>
               <ExternalLink className="h-3 w-3" />
             </a>
           </div>
@@ -29,10 +29,12 @@ export function LiveCarrierCard({ live }: { live: LiveTrackingBundle }) {
               <span className="font-mono font-semibold text-slate-900 dark:text-white">{live.flight.flightNumber}</span>
               {live.flight.airline && <span className="text-slate-500 dark:text-slate-400"> · {live.flight.airline}</span>}
             </div>
-            <div>
-              <span className="text-slate-500 dark:text-slate-400">Status: </span>
-              <span className="font-medium capitalize text-slate-900 dark:text-slate-100">{live.flight.status}</span>
-            </div>
+            {live.flight.status && (
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Status: </span>
+                <span className="font-medium capitalize text-slate-900 dark:text-slate-100">{live.flight.status}</span>
+              </div>
+            )}
             {live.flight.departureAirport && (
               <div>
                 <span className="text-slate-500 dark:text-slate-400">From: </span>
@@ -54,7 +56,7 @@ export function LiveCarrierCard({ live }: { live: LiveTrackingBundle }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-brand-700 dark:text-brand-300">
               <Ship className="h-4 w-4" />
-              <h3 className="text-sm font-semibold">Live Sea Cargo / Container Tracking</h3>
+              <h3 className="text-sm font-semibold">{live.seaContainer.status ? "Live container tracking" : "Container"}</h3>
             </div>
             <a
               href={live.seaContainer.trackerUrl}
@@ -62,7 +64,7 @@ export function LiveCarrierCard({ live }: { live: LiveTrackingBundle }) {
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline dark:text-brand-300"
             >
-              <span>Track vessel</span>
+              <span>View on ShipsGo</span>
               <ExternalLink className="h-3 w-3" />
             </a>
           </div>
@@ -71,10 +73,12 @@ export function LiveCarrierCard({ live }: { live: LiveTrackingBundle }) {
               <span className="text-slate-500 dark:text-slate-400">Reference: </span>
               <span className="font-mono font-semibold text-slate-900 dark:text-white">{live.seaContainer.reference}</span>
             </div>
-            <div>
-              <span className="text-slate-500 dark:text-slate-400">Status: </span>
-              <span className="font-medium text-slate-900 dark:text-slate-100">{live.seaContainer.status}</span>
-            </div>
+            {live.seaContainer.status && (
+              <div>
+                <span className="text-slate-500 dark:text-slate-400">Status: </span>
+                <span className="font-medium text-slate-900 dark:text-slate-100">{live.seaContainer.status}</span>
+              </div>
+            )}
             {live.seaContainer.vesselName && (
               <div>
                 <span className="text-slate-500 dark:text-slate-400">Vessel: </span>

@@ -1,8 +1,8 @@
 import "server-only";
 import type { ShipmentStatus } from "@/lib/domain/types";
-import type { CarrierClient, CarrierTrackingResult } from "./types";
+import { CARRIER_TIMEOUT_MS, type CarrierClient, type CarrierTrackingResult } from "./types";
 
-function mapDhlStatus(code?: string): ShipmentStatus {
+function mapDhlStatus(code?: string): ShipmentStatus | null {
   switch ((code ?? "").toLowerCase()) {
     case "pre-transit":
       return "processing";
@@ -13,7 +13,7 @@ function mapDhlStatus(code?: string): ShipmentStatus {
     case "failure":
       return "exception";
     default:
-      return "in_transit";
+      return null; // includes DHL's own "unknown"
   }
 }
 
@@ -27,6 +27,7 @@ export class DhlClient implements CarrierClient {
     const res = await fetch(url, {
       headers: { "DHL-API-Key": this.apiKey, Accept: "application/json" },
       next: { revalidate: 300 },
+      signal: AbortSignal.timeout(CARRIER_TIMEOUT_MS),
     });
     if (!res.ok) return null;
 
@@ -55,7 +56,6 @@ export class DhlClient implements CarrierClient {
           .filter(Boolean)
           .join(", ") || "DHL Network",
         description: e.description ?? "Status update",
-        status: mapDhlStatus(e.statusCode),
       })),
     };
   }

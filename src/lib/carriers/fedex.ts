@@ -1,19 +1,20 @@
 import "server-only";
 import type { ShipmentStatus } from "@/lib/domain/types";
-import type { CarrierClient, CarrierTrackingResult } from "./types";
+import { CARRIER_TIMEOUT_MS, type CarrierClient, type CarrierTrackingResult } from "./types";
 
 let cachedToken: { token: string; expiresAt: number } | null = null;
 
-function mapFedexStatus(code?: string): ShipmentStatus {
+function mapFedexStatus(code?: string): ShipmentStatus | null {
   const c = (code ?? "").toUpperCase();
   if (c === "DL") return "delivered";
   if (c === "OD") return "out_for_delivery";
   if (c === "DE" || c === "CA" || c === "SE") return "exception";
   if (c === "HL") return "on_hold";
   if (c === "CD" || c === "CC") return "customs";
-  if (c === "AR") return "arrived_destination";
-  if (c === "DP" || c === "IT") return "in_transit";
-  return "processing";
+  // AR is "arrived at a FedEx location" (any hub), not the destination country.
+  if (["PU", "AR", "DP", "IT"].includes(c)) return "in_transit";
+  if (c === "OC") return "processing"; // label created
+  return null;
 }
 
 export class FedexClient implements CarrierClient {
@@ -38,6 +39,7 @@ export class FedexClient implements CarrierClient {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body,
       cache: "no-store",
+      signal: AbortSignal.timeout(CARRIER_TIMEOUT_MS),
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { access_token?: string; expires_in?: number };
@@ -64,6 +66,7 @@ export class FedexClient implements CarrierClient {
         trackingInfo: [{ trackingNumberInfo: { trackingNumber: carrierTrackingNumber } }],
       }),
       next: { revalidate: 300 },
+      signal: AbortSignal.timeout(CARRIER_TIMEOUT_MS),
     });
     if (!res.ok) return null;
 
@@ -96,7 +99,6 @@ export class FedexClient implements CarrierClient {
         time: e.date ?? new Date().toISOString(),
         location: [e.scanLocation?.city, e.scanLocation?.countryName].filter(Boolean).join(", ") || "FedEx Network",
         description: e.eventDescription ?? "Status update",
-        status: mapFedexStatus(e.eventType),
       })),
     };
   }

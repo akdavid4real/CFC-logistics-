@@ -2,22 +2,16 @@ import type { ShipmentStatus } from "@/lib/domain/types";
 
 /** What any carrier integration must return, already mapped to OUR statuses. */
 export interface CarrierTrackingResult {
-  status: ShipmentStatus;
-  events: { time: string; location: string; description: string; status: ShipmentStatus }[];
+  /** null when the carrier sends a code we do not recognise: we never guess. */
+  status: ShipmentStatus | null;
+  events: { time: string; location: string; description: string }[];
   estimatedDelivery: string | null;
 }
+
+/** A slow carrier must not hold up the tracking page. */
+export const CARRIER_TIMEOUT_MS = 6000;
 
 export interface CarrierClient {
   name: "dhl" | "fedex";
   track(carrierTrackingNumber: string): Promise<CarrierTrackingResult | null>;
-}
-
-/**
- * Phase 2: implement DhlClient (DHL Shipment Tracking API) and FedexClient
- * (FedEx Track API, OAuth client-credentials). Each maps the carrier's status codes
- * to ShipmentStatus so the public page renders them exactly like CFC's own events.
- * Needs developer accounts + API keys first (see README roadmap).
- */
-export function getCarrierClient(): CarrierClient | null {
-  return null;
 }
