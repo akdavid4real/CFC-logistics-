@@ -7,8 +7,12 @@ import { StatusBadge, buttonPrimary } from "@/components/ui";
 import { requireStaff } from "@/lib/auth/dal";
 import { loadTracking } from "@/lib/carriers/load-tracking";
 import { getDb } from "@/lib/db";
+import { siteUrl } from "@/lib/config/company";
+import { customerUpdateMessage } from "@/lib/domain/customer-message";
+import { toWhatsAppNumber } from "@/lib/domain/phone";
 import { modeLabel } from "@/lib/domain/status";
 import { EventForm } from "./event-form";
+import { NotifyCustomer } from "./notify-customer";
 
 export default async function ShipmentDetailPage({ params }: PageProps<"/admin/shipments/[id]">) {
   await requireStaff();
@@ -73,10 +77,35 @@ export default async function ShipmentDetailPage({ params }: PageProps<"/admin/s
             <EventTimeline events={events} />
           </section>
         </div>
-        <section className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/90">
-          <h2 className="mb-4 font-semibold text-brand-900 dark:text-white">Post a status update</h2>
-          <EventForm shipmentId={shipment.id} current={shipment.status} />
-        </section>
+        <div className="space-y-6">
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/90">
+            <h2 className="mb-4 font-semibold text-brand-900 dark:text-white">Post a status update</h2>
+            <EventForm shipmentId={shipment.id} current={shipment.status} />
+          </section>
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/90">
+            <h2 className="mb-4 font-semibold text-brand-900 dark:text-white">Send update on WhatsApp</h2>
+            {/* The key swaps in a fresh message whenever a new update is posted. */}
+            <NotifyCustomer
+              key={events[0]?.id}
+              message={customerUpdateMessage(shipment, events[0] ?? null, siteUrl)}
+              editHref={`/admin/shipments/${shipment.id}/edit`}
+              recipients={[
+                {
+                  role: "Receiver",
+                  name: shipment.receiverName,
+                  phone: shipment.receiverPhone,
+                  whatsapp: toWhatsAppNumber(shipment.receiverPhone, shipment.destinationCountry),
+                },
+                {
+                  role: "Sender",
+                  name: shipment.senderName,
+                  phone: shipment.senderPhone,
+                  whatsapp: toWhatsAppNumber(shipment.senderPhone, "Nigeria"),
+                },
+              ]}
+            />
+          </section>
+        </div>
       </div>
     </div>
   );

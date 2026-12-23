@@ -27,12 +27,12 @@ export function ShipmentProgress({ mode, status }: { mode: ShipmentMode; status:
                   ? "bg-accent-600 text-white ring-4 ring-accent-500/20"
                   : done
                     ? "bg-brand-600 text-white"
-                    : "bg-slate-200 text-slate-500"
+                    : "bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
               }`}
             >
               {done ? "✓" : i + 1}
             </span>
-            <span className={`text-sm ${active ? "font-semibold text-brand-900" : done ? "text-slate-700" : "text-slate-400"}`}>
+            <span className={`text-sm ${active ? "font-semibold text-brand-900 dark:text-white" : done ? "text-slate-700 dark:text-slate-300" : "text-slate-400 dark:text-slate-500"}`}>
               {statusMeta[s].label}
             </span>
           </li>

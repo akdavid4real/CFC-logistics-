@@ -12,10 +12,11 @@ export function EventForm({ shipmentId, current }: { shipmentId: string; current
     <form action={action} className="space-y-4">
       <input type="hidden" name="shipmentId" value={shipmentId} />
       <div>
-        <label htmlFor="status" className="mb-1.5 block text-sm font-medium text-slate-700">
+        <label htmlFor="status" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
           New status
         </label>
-        <select id="status" name="status" defaultValue={current} className={inputClass}>
+        {/* The key keeps the box on the current status after posting; React would reset it to the first one. */}
+        <select key={current} id="status" name="status" defaultValue={current} className={inputClass}>
           {allStatuses.map((s) => (
             <option key={s} value={s}>
               {statusMeta[s].label}
@@ -24,24 +25,24 @@ export function EventForm({ shipmentId, current }: { shipmentId: string; current
         </select>
       </div>
       <div>
-        <label htmlFor="location" className="mb-1.5 block text-sm font-medium text-slate-700">
+        <label htmlFor="location" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
           Location
         </label>
         <input id="location" name="location" required placeholder="e.g. Lagos Port, Apapa" className={inputClass} />
       </div>
       <div>
-        <label htmlFor="note" className="mb-1.5 block text-sm font-medium text-slate-700">
+        <label htmlFor="note" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
           Note (customer can see this)
         </label>
         <textarea id="note" name="note" rows={3} className={inputClass} />
       </div>
       {state.error && (
-        <p className="text-sm text-red-600" role="alert">
+        <p className="text-sm text-red-600 dark:text-red-300" role="alert">
           {state.error}
         </p>
       )}
       {state.saved && (
-        <p className="text-sm text-emerald-700" role="status">
+        <p className="text-sm text-emerald-700 dark:text-emerald-300" role="status">
           Update saved.
         </p>
       )}
