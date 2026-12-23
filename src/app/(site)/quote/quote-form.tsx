@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Field, buttonAccent, inputClass } from "@/components/ui";
+import { Field, inputClass } from "@/components/ui";
 import { destinationNames } from "@/lib/config/company";
 import { submitQuote, type QuoteFormState } from "./actions";
 
@@ -14,7 +14,7 @@ export function QuoteForm() {
 
   if (state.ok) {
     return (
-      <div className="rounded-2xl bg-emerald-50 p-8 text-emerald-900 ring-1 ring-inset ring-emerald-200" role="status">
+      <div className="fade-up bg-emerald-50 p-8 text-emerald-900 ring-1 ring-inset ring-emerald-200" role="status">
         <h2 className="text-xl font-bold">Thank you! We&apos;ve received your request.</h2>
         <p className="mt-2">A member of the CFC team will contact you shortly with your quote.</p>
       </div>
@@ -79,7 +79,7 @@ export function QuoteForm() {
         <input id="estimatedWeightKg" name="estimatedWeightKg" inputMode="decimal" defaultValue={v.estimatedWeightKg} className={inputClass} />
       </Field>
 
-      <button type="submit" disabled={pending} className={`${buttonAccent} w-full sm:w-auto`}>
+      <button type="submit" disabled={pending} className="btn btn-red w-full sm:w-auto">
         {pending ? "Sending…" : "Request quote"}
       </button>
     </form>

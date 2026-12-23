@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { EventTimeline } from "@/components/event-timeline";
 import { LiveCarrierCard } from "@/components/live-carrier-card";
 import { ShipmentProgress } from "@/components/shipment-progress";
-import { Container, SectionHeading, StatusBadge, buttonAccent, inputClass } from "@/components/ui";
+import { TrackForm } from "@/components/track-form";
+import { Container, StatusBadge } from "@/components/ui";
 import { getLiveTrackingForShipment, type LiveTrackingBundle } from "@/lib/carriers";
 import { company, telLink } from "@/lib/config/company";
 import { getDb } from "@/lib/db";
@@ -13,8 +15,10 @@ import { rateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request";
 
 export const metadata: Metadata = {
-  title: "Track your shipment",
-  description: "Enter your CFC Logistics tracking number to see where your cargo is.",
+  title: "Track your CFC shipment",
+  description:
+    "Enter your CFC Logistics tracking number to see where your cargo is, from our Lagos warehouse to delivery.",
+  alternates: { canonical: "/track" },
   robots: { index: false }, // result pages carry personal-ish data; keep them out of Google
 };
 
@@ -49,25 +53,29 @@ export default async function TrackPage({ searchParams }: PageProps<"/track">) {
   }
 
   return (
-    <Container className="max-w-3xl py-14">
-      <SectionHeading eyebrow="Tracking" title="Where is my cargo?" />
-      <form action="/track" method="get" className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <label htmlFor="id" className="sr-only">
-          Tracking number
-        </label>
-        <input
-          id="id"
-          name="id"
-          defaultValue={input}
-          required
-          placeholder="CFC-XXXXXXXX"
-          autoComplete="off"
-          className={`${inputClass} uppercase`}
-        />
-        <button type="submit" className={`${buttonAccent} sm:w-40`}>
-          Track
-        </button>
-      </form>
+    <>
+      <section className="relative isolate overflow-hidden bg-brand-950 py-16 text-white lg:py-24">
+        <Image src="/images/coast.jpg" alt="" fill preload sizes="100vw" className="-z-20 object-cover object-[50%_60%]" />
+        <div className="absolute inset-0 -z-10 bg-linear-to-r from-brand-950/90 to-brand-950/30" />
+        <Container className="max-w-3xl">
+          <h1 className="display text-[clamp(2.25rem,7vw,4.5rem)]">
+            <span className="rise">
+              <span>Where is my cargo?</span>
+            </span>
+          </h1>
+          <TrackForm id="id" defaultValue={input} className="mt-8" />
+        </Container>
+      </section>
+      <Container className="min-h-[30vh] max-w-3xl pb-20 pt-4">
+        {!input.trim() && (
+          <p className="mt-8 text-lg text-slate-700">
+            Your tracking number starts with CFC and is given to you when we receive your goods. Can&apos;t find it? Call{" "}
+            <a className="font-semibold text-brand-600 underline underline-offset-4" href={telLink(company.phones[0])}>
+              {company.phones[0]}
+            </a>
+            .
+          </p>
+        )}
 
       {limited && (
         <p className="mt-8 rounded-lg bg-amber-50 p-4 text-amber-900 ring-1 ring-inset ring-amber-200" role="alert">
@@ -89,8 +97,8 @@ export default async function TrackPage({ searchParams }: PageProps<"/track">) {
       )}
 
       {result && (
-        <article className="mt-10 space-y-8">
-          <div className="rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <article className="fade-up mt-10 space-y-8">
+          <div className="border border-brand-100 bg-white p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-sm text-slate-500">Tracking number</p>
@@ -121,19 +129,20 @@ export default async function TrackPage({ searchParams }: PageProps<"/track">) {
             </dl>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div className="border border-brand-100 bg-white p-6">
             <ShipmentProgress mode={result.mode} status={result.status} />
           </div>
 
           {live && <LiveCarrierCard live={live} />}
 
-          <div className="rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div className="border border-brand-100 bg-white p-6">
             <h2 className="mb-5 text-lg font-semibold text-brand-900">Shipment history</h2>
             <EventTimeline events={result.events} />
           </div>
         </article>
       )}
-    </Container>
+      </Container>
+    </>
   );
 }
 
