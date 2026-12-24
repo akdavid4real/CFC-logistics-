@@ -4,6 +4,7 @@ import { EventTimeline } from "@/components/event-timeline";
 import { LiveCarrierCard } from "@/components/live-carrier-card";
 import { ShipmentProgress } from "@/components/shipment-progress";
 import { TrackForm } from "@/components/track-form";
+import { TrackingAutoRefresh } from "@/components/tracking-auto-refresh";
 import { Container, StatusBadge } from "@/components/ui";
 import type { LiveTrackingBundle } from "@/lib/carriers";
 import { loadTracking } from "@/lib/carriers/load-tracking";
@@ -29,6 +30,7 @@ export default async function TrackPage({ searchParams }: PageProps<"/track">) {
 
   let result: ReturnType<typeof toPublicShipment> | null = null;
   let live: LiveTrackingBundle | null = null;
+  let watch: { shipmentId: string; updatedAt: string } | null = null;
   let notFound = false;
   let limited = false;
 
@@ -44,6 +46,10 @@ export default async function TrackPage({ searchParams }: PageProps<"/track">) {
         const tracking = await loadTracking(shipment);
         result = toPublicShipment(tracking.shipment, tracking.events);
         live = tracking.live;
+        // Nothing more changes once it is delivered.
+        if (tracking.shipment.status !== "delivered") {
+          watch = { shipmentId: tracking.shipment.id, updatedAt: tracking.shipment.updatedAt };
+        }
       } else {
         notFound = true;
       }
@@ -126,6 +132,10 @@ export default async function TrackPage({ searchParams }: PageProps<"/track">) {
               )}
             </dl>
           </div>
+
+          {watch && (
+            <TrackingAutoRefresh key={watch.shipmentId} {...watch} statusLabel={statusMeta[result.status].label} />
+          )}
 
           <div className="border border-brand-100 bg-white p-6">
             <ShipmentProgress mode={result.mode} status={result.status} />
