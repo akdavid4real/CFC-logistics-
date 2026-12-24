@@ -2,7 +2,7 @@
  * Single source of truth for company details shown across the site.
  * Edit here and every page (header, footer, contact, WhatsApp links) updates.
  */
-export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://cfclogisticslimited.com").replace(/\/$/, "");
+export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.cfclogisticslimited.com").replace(/\/$/, "");
 
 export const company = {
   name: "CFC Logistics Limited",
